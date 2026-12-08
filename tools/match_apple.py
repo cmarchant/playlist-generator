@@ -5,6 +5,7 @@ page reads.
 
     python3 tools/match_apple.py          # carries on from where it stopped
     python3 tools/match_apple.py --redo   # starts again
+    python3 tools/match_apple.py --rerank # the rules changed: chooses again without searching
 
 The pick, as for the Music Mike playlist: the title and an artist must
 match; then not a live, remixed, karaoke, cover or re-recorded version; then
@@ -42,7 +43,7 @@ _PLAIN = r"(?<!radio )(?<!single )(?<!album )(?<!original )(?<!mono )(?<!stereo 
 BAD_RE = re.compile(
     r"\b(live|karaoke|tribute|cover|instrumental|re-?record(ed|ing)?|acoustic|demo|made famous|"
     r"originally performed|in the style of|sped up|slowed|remix(es)?|rmx|mixed|dj mix|club|extended|"
-    r"megamix|dub|track by track|mix show|a cappella|acapella|sessions?|taylor's version|"
+    r"megamix|dub|track by track|mix ?show|a cappella|acapella|sessions?|taylor's version|"
     r"orchestral|symphonic|lullaby|piano)\b|" + _PLAIN + r"\b(mix|version)\b", re.I)
 
 # Compilations and re-releases: the artist's own album or single is better.
@@ -87,7 +88,11 @@ def other_version(c, title):
     text = f"{c['title']} {c['album']}".lower()
     for words in (title.lower(), title.split(" (")[0].lower()):
         text = text.replace(words, "")
-    return bool(BAD_RE.search(text))
+    return bool(BAD_RE.search(text) or NAMED_MIX_RE.search(text))
+
+
+# A mix or edit with someone's name on it ("Dr. Octavo's Translucent Mixshow Edit").
+NAMED_MIX_RE = re.compile(r"[\(\[][^\)\]]*\w's\b[^\)\]]*\b(edit|mix|version|dub)\b", re.I)
 
 
 def compilation(c, title):
@@ -157,9 +162,14 @@ def chart_key(s):
 
 
 def match(s):
-    found = find(s["artist"], s["title"], s["year"])
+    return choose(s, find(s["artist"], s["title"], s["year"]))
+
+
+def choose(s, found):
+    """The pick from a song's candidates (best first once sorted)."""
     if not found:
-        return {"key": chart_key(s), "pick": None}
+        return {"key": chart_key(s), "pick": None, "found": []}
+    found = sorted(found, key=lambda c: rank(c, s["year"], s["title"], s["artist"]))
     best = found[0]
     clean = None
     if best["explicit"]:
@@ -179,6 +189,17 @@ def main():
         for line in open(CACHE):
             r = json.loads(line)
             done[r["key"]] = r
+    if "--rerank" in sys.argv:
+        # The rules changed: choose again from the candidates kept, no searching.
+        by_key = {chart_key(s): s for s in songs}
+        for k, r in list(done.items()):
+            if k in by_key and r.get("found") is not None:
+                done[k] = choose(by_key[k], r["found"])
+        with open(CACHE, "w") as out:
+            for r in done.values():
+                out.write(json.dumps(r, ensure_ascii=False) + "\n")
+        write(songs, done)
+        return
     todo = [s for s in songs if chart_key(s) not in done]
     print(f"{len(songs)} songs, {len(done)} done, {len(todo)} to go.", flush=True)
     lock, n, start = threading.Lock(), 0, time.time()
@@ -244,7 +265,7 @@ def write(songs, done):
             "appleYear": p["year"], "releaseDate": p["releaseDate"], "explicit": p["explicit"],
             "cleanId": r["clean"]["id"] if r.get("clean") else None,
             "genres": p["genres"], "preview": p["preview"], "artwork": p["artwork"],
-            "url": p["url"], "isrc": p["isrc"], "others": r["others"], "flags": flags,
+            "isrc": p["isrc"], "flags": flags,
             "styles": styles(p["isrc"]),
         })
     json.dump({"source": "UK top 10 singles from Wikipedia (CC BY-SA 4.0), matched to Apple Music (GB)",

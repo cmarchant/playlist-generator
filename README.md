@@ -11,7 +11,8 @@ for the Music Mike and Music Timeline games, for personal use.
 1. **Sign in to Apple Music** (top right). The page uses your own account, through Apple's
    MusicKit, to make the playlist in your library.
 2. **Choose** the years, songs a year, and any genres (Apple Music's, with their subgenres) or
-   styles (MusicBrainz's, such as new wave or britpop). With none ticked, every genre counts.
+   styles (MusicBrainz's, such as new wave or britpop). A main genre goes by each song's own
+   genre (the first Apple lists); a subgenre counts wherever Apple lists it. With none ticked, every genre counts.
    Each genre shows how many hits it has in the years chosen, so thin ones are easy to spot.
    - **Explicit lyrics:** clean only (the clean version where there is one, otherwise left
      out), the clean version where there is one, or explicit allowed.

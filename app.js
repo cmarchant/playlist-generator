@@ -123,10 +123,10 @@ function criteria(st) {
 function meets(song, c) {
   if (c.startsWith("style:")) return song.styleSet.has(c.slice(6));
   if (c.startsWith("main:")) {
-    const m = c.slice(5);
-    if (song.genreSet.has(m)) return true;
-    for (const g of song.genreSet) if (state.subsOf.get(m)?.has(g)) return true;
-    return false;
+    // By the song's own genre (Apple lists it first): many soul and disco
+    // records list Rock too, further down.
+    const m = c.slice(5), first = song.genres[0];
+    return first === m || !!state.subsOf.get(m)?.has(first);
   }
   return song.genreSet.has(c.slice(4));
 }

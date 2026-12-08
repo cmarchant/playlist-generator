@@ -1,0 +1,3 @@
+// Made by tools/make_token.py. Only works on https://cmarchant.github.io, http://localhost:8000.
+window.DEVELOPER_TOKEN = "eyJhbGciOiAiRVMyNTYiLCAia2lkIjogIjZYWEo5MzdYVjIifQ.eyJpc3MiOiAiWTJXQllGN044NyIsICJpYXQiOiAxNzk2NzAzMzA1LCAiZXhwIjogMTgxMjI1NTMwNSwgIm9yaWdpbiI6IFsiaHR0cHM6Ly9jbWFyY2hhbnQuZ2l0aHViLmlvIiwgImh0dHA6Ly9sb2NhbGhvc3Q6ODAwMCJdfQ.dWiK33o2FdSqi6IsNuwVkhfFR8Ue7JoJAx2sCG-LyUNcStYwpMn9gvi24RGCgMSouL3mA5bW8hK2HVZt0TKGCA";
+window.TOKEN_EXPIRES = "2027-06-06";

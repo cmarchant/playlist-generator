@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Playlist Generator</title>
+<link rel="stylesheet" href="style.css">
+<script src="token.js"></script>
+<script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
+</head>
+<body>
+<header>
+  <h1>Playlist Generator</h1>
+  <p class="sub">The UK's biggest hits, year by year, as an Apple Music playlist.</p>
+  <div class="account">
+    <span id="who">Not signed in</span>
+    <button id="signin" disabled>Sign in to Apple Music</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="settings">
+    <h2>1. Choose</h2>
+
+    <div class="row">
+      <label>Years
+        <span class="pair"><input id="from" type="number" min="1960" value="1960"> to
+        <input id="to" type="number" min="1960" value="2026"></span>
+      </label>
+      <label>Songs a year <input id="perYear" type="number" min="1" max="60" value="16"></label>
+      <label>Playlist name <input id="name" type="text" placeholder="Made from your choices"></label>
+    </div>
+
+    <div class="row">
+      <label>Explicit lyrics
+        <select id="explicit">
+          <option value="prefer-clean">Use the clean version where there is one</option>
+          <option value="clean-only" selected>Clean only: leave out songs with no clean version</option>
+          <option value="allow">Allow explicit versions</option>
+        </select>
+      </label>
+      <label>Most songs by one artist in a year <input id="perArtistYear" type="number" min="1" value="1"></label>
+      <label>Most songs by one artist in all <input id="perArtistAll" type="number" min="0" value="0">
+        <small>0: no limit</small></label>
+    </div>
+
+    <fieldset>
+      <legend>Leave out songs flagged</legend>
+      <div class="checks" id="flagChecks"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Genres <small>(Apple Music's) · none ticked means every genre</small></legend>
+      <div class="tools">
+        <label class="inline"><input type="radio" name="match" value="any" checked> Any ticked</label>
+        <label class="inline"><input type="radio" name="match" value="all"> All ticked</label>
+        <button class="link" id="clearGenres">Clear</button>
+      </div>
+      <div id="genres" class="genres"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Styles <small>(MusicBrainz, by artist) · e.g. new wave, britpop, northern soul</small></legend>
+      <input id="styleSearch" type="search" placeholder="Find a style">
+      <div id="styles" class="chips"></div>
+    </fieldset>
+
+    <div class="presets">
+      <select id="presetList"><option value="">Saved choices…</option></select>
+      <button id="loadPreset">Load</button>
+      <button id="savePreset">Save as…</button>
+      <button id="deletePreset">Delete</button>
+      <button id="exportPresets">Export</button>
+      <label class="button">Import<input id="importPresets" type="file" accept=".json" hidden></label>
+    </div>
+
+    <button class="primary" id="build">Build the list</button>
+  </section>
+
+  <section class="panel" id="preview" hidden>
+    <h2>2. Check</h2>
+    <p id="summary"></p>
+    <div class="tools">
+      <button id="libraryCheck">Check against my library</button>
+      <button id="exportList">Download the list</button>
+      <span id="checkStatus"></span>
+    </div>
+    <div id="years"></div>
+  </section>
+
+  <section class="panel" id="make" hidden>
+    <h2>3. Make</h2>
+    <div class="row">
+      <label class="inline"><input type="radio" name="mode" value="new" checked> A new playlist</label>
+      <label class="inline"><input type="radio" name="mode" value="update"> Update one of mine</label>
+      <select id="playlists" hidden></select>
+    </div>
+    <div id="diff"></div>
+    <button class="primary" id="go">Create the playlist</button>
+    <div id="result"></div>
+  </section>
+</main>
+
+<footer>
+  Chart data: Wikipedia's lists of UK top-ten singles (CC BY-SA 4.0), first year in the top 10.
+  Styles: MusicBrainz. Songs, years and genres: Apple Music. <span id="dataInfo"></span>
+</footer>
+<audio id="player"></audio>
+<script src="app.js"></script>
+</body>
+</html>

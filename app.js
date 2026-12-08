@@ -11,9 +11,11 @@ const MAIN_GENRES = ["Pop", "Rock", "Dance", "Electronic", "Hip-Hop/Rap", "R&B/S
   "Singer/Songwriter", "Country", "Reggae", "Soundtrack", "Jazz", "Blues", "Classical", "Worldwide",
   "Children’s Music", "Metal", "K-Pop"];
 const FLAGS = {
-  "apple-year": ["Apple's year isn't the chart year", "Apple Music dates this version to another year from the one it charted. The game goes by Apple's year, so players would be marked wrong.", true],
-  "compilation": ["Only on a compilation or re-release", "Apple Music only has this song on a compilation, greatest hits, deluxe or re-released album.", true],
+  "apple-year": ["Apple's year is 2+ years out", "Apple Music dates this version two or more years from the year it charted. The games go by Apple's year, so players would be marked wrong.", true],
+  "compilation": ["Only on a compilation", "Apple Music only has this version on a compilation (greatest hits, NOW, a soundtrack), not the artist's own album or single.", true],
   "other-version": ["Only another version", "Apple Music only has a live, remixed or other version of this song.", true],
+  "year-out": ["Apple's year is a year out", "Apple Music dates this version a year from the year it charted: often the album came out the year before the single. The games go by Apple's year.", false],
+  "reissue": ["Re-issue", "Apple Music only has this on a deluxe, anniversary or remastered edition of the album (the same recording).", false],
   "reentry": ["Back in a later year", "This single came back into the top 10 in a later year (a re-release or a Christmas return). It's listed under the year it first got there.", false],
   "peak-year": ["Peaked the next year", "It entered the top 10 in one year and peaked in the next.", false],
 };
@@ -260,7 +262,7 @@ function drawStyles() {
 
 function flagBadges(s) {
   return s.flags.map((f) => {
-    const extra = f === "apple-year" ? ` (Apple: ${s.appleYear})` : f === "reentry" ? ` (${s.reentries.join(", ")})` : "";
+    const extra = f === "apple-year" || f === "year-out" ? ` (Apple: ${s.appleYear})` : f === "reentry" ? ` (${s.reentries.join(", ")})` : "";
     return `<span class="flag ${FLAGS[f][2] ? "warn" : ""}" title="${esc(FLAGS[f][1])}">${esc(FLAGS[f][0])}${esc(extra)}</span>`;
   }).join("");
 }

@@ -9,15 +9,18 @@ page reads.
 The pick, as for the Music Mike playlist: the title and an artist must
 match; then not a live, remixed, karaoke, cover or re-recorded version; then
 the release year closest to the year it charted (the game goes by Apple's
-year); then the artist's own album or single over a compilation, greatest
-hits, deluxe, anniversary or remastered edition; then the earliest.
+year); within a year of it, the artist's own album or single over a
+compilation (greatest hits, NOW, soundtracks), and the original album over
+a deluxe, anniversary or remastered edition; then the earliest.
 
 Each song keeps the clean version's ID too where the pick is explicit and
 Apple has a clean one, and flags anything to check:
-  apple-year    Apple's year isn't the year it charted
+  apple-year    Apple's year is two or more years from the year it charted
+  year-out      Apple's year is one year out (often the album came out the year before)
   peak-year     it entered the top 10 in one year and peaked in the next
   reentry       it came back to the top 10 in a later year
-  compilation   only a compilation or re-release has it
+  compilation   only a compilation (greatest hits, NOW, a soundtrack) has it
+  reissue       only a deluxe, anniversary or remastered edition has it
   other-version only a live, remixed or other version has it
 """
 import concurrent.futures
@@ -47,7 +50,10 @@ COMPILATION_RE = re.compile(
     r"\b(hits|best|collection|now that|vol|volume|party|essential|essentials|playlist|greatest|"
     r"anthology|ultimate|gold|classics|friends|annual|legacy|indispensable|udiscover|\d0s|\d0's|"
     r"soundtrack|songs we|singles|definitive|very best|retrospective|story|years|platinum|"
-    r"deluxe|anniversary|expanded|remaster(ed)?|reissue|edition|box set|complete|chronicles|masters|masterpieces|icon|number ones|no\. ?1s)\b", re.I)
+    r"box set|complete|chronicles|masters|masterpieces|icon|number ones|no\. ?1s|yearbook)\b", re.I)
+
+# Re-issues of the artist's own album: ranked below the original, but often all Apple has.
+REISSUE_RE = re.compile(r"\b(deluxe|anniversary|expanded|remaster(ed)?|reissue|edition|bonus)\b", re.I)
 
 
 def candidate(song):
@@ -89,6 +95,11 @@ def compilation(c, title):
     return c.get("compilation", False) or bool(COMPILATION_RE.search(album))
 
 
+def reissue(c, title):
+    text = f"{c['album']} {c['title']}".lower().replace(title.lower(), "")
+    return bool(REISSUE_RE.search(text))
+
+
 def lead_artist(name):
     return re.split(r"\s(?:featuring|feat\.|ft\.|&|and|with|vs\.?|x)\s|,", name, flags=re.I)[0]
 
@@ -100,8 +111,13 @@ def not_lead(c, artist):
 
 
 def rank(c, year, title, artist=""):
-    return (other_version(c, title), not_lead(c, artist), abs(c["year"] - year), compilation(c, title),
-            c["explicit"], c["releaseDate"], len(c["title"]))
+    """Best first: the original recording by the chart's artist; then within
+    a year of the chart year; then the artist's own album or single over a
+    compilation (even one dated the chart year exactly); then the original
+    album over a re-issue; then the closest year, clean, earliest."""
+    diff = abs(c["year"] - year)
+    return (other_version(c, title), not_lead(c, artist), diff > 1, compilation(c, title),
+            reissue(c, title), diff, c["explicit"], c["releaseDate"], len(c["title"]))
 
 
 def mark_compilations(found):
@@ -150,7 +166,7 @@ def match(s):
         nt = am.normalise(best["title"])
         clean = next((c for c in found if not c["explicit"] and am.normalise(c["title"]) == nt
                       and not other_version(c, s["title"]) and abs(c["year"] - best["year"]) <= 1), None)
-    return {"key": chart_key(s), "pick": best, "clean": clean,
+    return {"key": chart_key(s), "pick": best, "clean": clean, "found": found[:12],
             "others": [c["id"] for c in found[1:4]],
             "otherVersion": other_version(best, s["title"]),
             "compilation": compilation(best, s["title"])}
@@ -180,7 +196,23 @@ def main():
     write(songs, done)
 
 
+def styles_for():
+    path = os.path.join(HERE, "cache", "musicbrainz.json")
+    if not os.path.exists(path):
+        return lambda isrc: []
+    cache = json.load(open(path))
+
+    def get(isrc):
+        c = cache["isrc"].get(isrc or "", {})
+        out = list(c.get("genres") or [])
+        for aid in c.get("artists", []):
+            out += [g for g in cache["artist"].get(aid, []) if g not in out]
+        return out[:5]
+    return get
+
+
 def write(songs, done):
+    styles = styles_for()
     hits = []
     for s in songs:
         r = done.get(chart_key(s))
@@ -188,14 +220,19 @@ def write(songs, done):
             continue
         p = r["pick"]
         flags = []
-        if p["year"] != s["year"]:
+        off = abs(p["year"] - s["year"])
+        if off >= 2:
             flags.append("apple-year")
+        elif off == 1:
+            flags.append("year-out")
         if s["peakDate"][:4] != s["entered"][:4]:
             flags.append("peak-year")
         if s.get("reentries"):
             flags.append("reentry")
         if r["compilation"]:
             flags.append("compilation")
+        elif reissue(p, s["title"]):
+            flags.append("reissue")
         if r["otherVersion"]:
             flags.append("other-version")
         hits.append({
@@ -208,6 +245,7 @@ def write(songs, done):
             "cleanId": r["clean"]["id"] if r.get("clean") else None,
             "genres": p["genres"], "preview": p["preview"], "artwork": p["artwork"],
             "url": p["url"], "isrc": p["isrc"], "others": r["others"], "flags": flags,
+            "styles": styles(p["isrc"]),
         })
     json.dump({"source": "UK top 10 singles from Wikipedia (CC BY-SA 4.0), matched to Apple Music (GB)",
                "songs": hits}, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

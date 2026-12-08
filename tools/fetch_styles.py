@@ -73,6 +73,8 @@ def main():
             json.dump(cache, open(CACHE, "w"))
             print(f"{n}/{len(todo)}", flush=True)
     json.dump(cache, open(CACHE, "w"))
+    hits = json.load(open(HITS))
+    songs = hits["songs"]
     for s in songs:
         c = cache["isrc"].get(s.get("isrc") or "", {})
         styles = list(c.get("genres") or [])

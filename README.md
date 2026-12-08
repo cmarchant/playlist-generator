@@ -16,7 +16,7 @@ for the Music Mike and Music Timeline games, for personal use.
    - **Explicit lyrics:** clean only (the clean version where there is one, otherwise left
      out), the clean version where there is one, or explicit allowed.
    - **Most songs by one artist** in a year and in all.
-   - **Leave out songs flagged:** see Flags below. The first three are ticked to start with.
+   - **Leave out songs flagged:** see Flags below.
    - **Saved choices:** save, load, export and import sets of choices (kept in this browser).
 3. **Build the list.** Each year shows its songs in chart order, with a 30-second preview, the
    chart details and any flags. **Swap** takes a song out and brings in the next one down.
@@ -30,13 +30,15 @@ for the Music Mike and Music Timeline games, for personal use.
 
 ### Flags
 
-| Flag | Means |
-| --- | --- |
-| Apple's year isn't the chart year | Apple Music dates the version to another year from the year it charted. The games go by Apple's year, so players would be marked wrong. |
-| Only on a compilation or re-release | Apple Music only has it on a compilation, greatest hits, deluxe, anniversary or remastered album. |
-| Only another version | Apple Music only has a live, remixed or other version. |
-| Back in a later year | It came back into the top 10 later (a re-release, a Christmas return). It's listed under the year it first got there. |
-| Peaked the next year | It entered the top 10 in one year and peaked in the next. |
+| Flag | Means | Left out to start with |
+| --- | --- | --- |
+| Apple's year is 2+ years out | Apple Music dates the version two or more years from the year it charted. The games go by Apple's year, so players would be marked wrong. | Yes |
+| Only on a compilation | Apple Music only has it on a compilation (greatest hits, NOW, a soundtrack). | Yes |
+| Only another version | Apple Music only has a live, remixed or other version. | Yes |
+| Apple's year is a year out | Usually the album came out the year before the single charted. The games go by Apple's year. | No |
+| Re-issue | Only on a deluxe, anniversary or remastered edition of the album (the same recording). | No |
+| Back in a later year | It came back into the top 10 later (a re-release, a Christmas return). It's listed under the year it first got there. | No |
+| Peaked the next year | It entered the top 10 in one year and peaked in the next. | No |
 
 ### Your library
 
@@ -53,8 +55,9 @@ version chosen.
   they got (11 − peak).
 - **Apple Music:** each single is matched to the catalogue (UK store): the title and an artist
   must match; not a live, remixed, karaoke, cover or re-recorded version; the release year
-  closest to the chart year; the artist's own album or single over a compilation, greatest
-  hits or re-release; then the earliest. The clean version is kept too where Apple has one.
+  within a year of the chart year; the artist's own album or single over a compilation
+  (even one dated the chart year exactly); the original album over a deluxe or remastered
+  edition; then the closest year and the earliest. The clean version is kept too where Apple has one.
 - **Styles:** MusicBrainz genres for each song's artists, found from the song's ISRC.
 
 ## Updating the data (on the Mac)

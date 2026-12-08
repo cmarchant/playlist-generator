@@ -6,6 +6,7 @@ The key (a MusicKit key from the developer account) is read from
 ~/.config/apple-music/AuthKey_<KEY_ID>.p8 and never copied anywhere else.
 """
 import base64
+import gzip
 import json
 import os
 import re
@@ -77,6 +78,8 @@ def get(path, params=None, user_token=None, method="GET", body=None):
             request = urllib.request.Request(url, headers=headers, data=data, method=method)
             with urllib.request.urlopen(request, timeout=60) as r:
                 text = r.read()
+                if text[:2] == b"\x1f\x8b":     # Apple sometimes sends it compressed unasked
+                    text = gzip.decompress(text)
                 return json.loads(text) if text.strip() else None
         except urllib.error.HTTPError as e:
             # Too many requests: wait and go again. A new key is turned down now

@@ -33,6 +33,16 @@
     </div>
 
     <div class="row">
+      <label>Songs from
+        <select id="source">
+          <option value="both" selected>UK top 10 hits first, then Apple Music's genre hits (mostly US)</option>
+          <option value="uk">UK top 10 hits only</option>
+          <option value="apple">Apple Music's genre hits only</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
       <label>Explicit lyrics
         <select id="explicit">
           <option value="prefer-clean">Use the clean version where there is one</option>
@@ -61,7 +71,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>Styles <small>(MusicBrainz, by artist) · e.g. new wave, britpop, northern soul</small></legend>
+      <legend>Styles <small>(MusicBrainz and Apple Music's style playlists) · e.g. new wave, britpop, northern soul</small></legend>
       <input id="styleSearch" type="search" placeholder="Find a style">
       <div id="styles" class="chips"></div>
     </fieldset>
@@ -104,7 +114,8 @@
 
 <footer>
   Chart data: Wikipedia's lists of UK top-ten singles (CC BY-SA 4.0), first year in the top 10.
-  Styles: MusicBrainz. Songs, years and genres: Apple Music. <span id="dataInfo"></span>
+  Genre hits: Apple Music's own playlists ("Country Hits: 1985", "Northern Soul Essentials"…).
+  Styles: MusicBrainz and Apple Music's style playlists. Songs, years and genres: Apple Music. <span id="dataInfo"></span>
 </footer>
 <audio id="player"></audio>
 <script src="app.js"></script>

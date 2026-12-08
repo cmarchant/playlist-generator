@@ -47,8 +47,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 async function loadData() {
   const r = await fetch("data/hits.json", { cache: "no-cache" });
   const data = await r.json();
-  state.hits = data.songs.map((s, i) => ({ ...s, i, lead: leadArtist(s.artist), genreSet: new Set(s.genres || []),
-    styleSet: new Set(s.styles || []) }));
+  state.hits = data.songs.map((s, i) => ({ flags: [], genres: [], reentries: [], ...s, i, lead: leadArtist(s.artist), genreSet: new Set(s.genres || []),
+    styleSet: new Set([...(s.styles || []), ...(s.playlistStyles || [])]), source: s.source || "uk", sources: s.sources || [] }));
   for (const s of state.hits) {
     if (!state.byYear.has(s.year)) state.byYear.set(s.year, []);
     state.byYear.get(s.year).push(s);
@@ -57,7 +57,8 @@ async function loadData() {
   const years = [...state.byYear.keys()].sort((a, b) => a - b);
   $("from").min = $("to").min = years[0];
   $("from").max = $("to").max = years.at(-1);
-  $("from").value = years[0];
+  // Start at the first year of the UK charts; Apple's playlists go back further.
+  $("from").value = Math.min(...state.hits.filter((s) => s.source === "uk").map((s) => s.year));
   $("to").value = years.at(-1);
   $("dataInfo").textContent = `${state.hits.length.toLocaleString("en-GB")} songs, ${years[0]}–${years.at(-1)}.`;
   buildGenreTree();
@@ -88,7 +89,7 @@ function buildGenreTree() {
 
 function buildStyles() {
   const n = new Map();
-  for (const s of state.hits) for (const t of s.styles || []) n.set(t, (n.get(t) || 0) + 1);
+  for (const s of state.hits) for (const t of s.styleSet) n.set(t, (n.get(t) || 0) + 1);
   state.styles = [...n].filter(([, c]) => c >= 5).sort((a, b) => b[1] - a[1]).map(([t]) => t);
 }
 
@@ -100,6 +101,7 @@ function settings() {
   const flags = [...document.querySelectorAll("#flagChecks input:checked")].map((c) => c.value);
   return {
     from: +$("from").value, to: +$("to").value, perYear: +$("perYear").value || 16, name: $("name").value.trim(),
+    source: $("source").value,
     explicit: $("explicit").value, perArtistYear: +$("perArtistYear").value || 1,
     perArtistAll: +$("perArtistAll").value || 0, flags, genres, styles,
     match: document.querySelector("input[name=match]:checked").value,
@@ -107,7 +109,7 @@ function settings() {
 }
 
 function applySettings(s) {
-  for (const k of ["from", "to", "perYear", "name", "explicit", "perArtistYear", "perArtistAll"]) if (k in s) $(k).value = s[k];
+  for (const k of ["from", "to", "perYear", "name", "source", "explicit", "perArtistYear", "perArtistAll"]) if (k in s) $(k).value = s[k];
   document.querySelectorAll("#flagChecks input").forEach((c) => (c.checked = (s.flags || []).includes(c.value)));
   document.querySelectorAll("#genres input").forEach((c) => (c.checked = (s.genres || []).includes(c.value)));
   document.querySelector(`input[name=match][value=${s.match || "any"}]`).checked = true;
@@ -143,6 +145,8 @@ function versionOf(song, st) {
 }
 
 function eligible(song, st) {
+  if (st.source === "uk" && song.source !== "uk") return false;
+  if (st.source === "apple" && song.source === "uk" && !song.sources.length) return false;
   return !song.flags.some((f) => st.flags.includes(f)) && versionOf(song, st) !== null;
 }
 
@@ -279,6 +283,30 @@ function drawPreview() {
     <div class="year"><h3>${year} <small>${picks.length}</small>
       ${picks.length < st.perYear ? `<span class="short">${st.perYear - picks.length} short</span>` : ""}</h3>
     <table>${picks.map((s) => row(s, year, st)).join("")}</table></div>`).join("");
+  loadCovers();
+}
+
+// Covers and previews come from Apple as the list is drawn (no sign-in
+// needed), so the data file doesn't carry them.
+async function loadCovers() {
+  const want = allPicks().map((p) => p.song).filter((s) => s.artwork === undefined);
+  for (let i = 0; i < want.length; i += 300) {
+    const batch = want.slice(i, i + 300);
+    try {
+      const r = await fetch(`${API}/catalog/${STORE}/songs?ids=${batch.map((s) => s.id).join(",")}`,
+        { headers: { Authorization: `Bearer ${window.DEVELOPER_TOKEN}` } });
+      const data = r.ok ? await r.json() : { data: [] };
+      const got = new Map((data.data || []).map((d) => [d.id, d.attributes || {}]));
+      for (const s of batch) {
+        const a = got.get(s.id) || {};
+        s.artwork = a.artwork?.url || null;
+        s.preview = a.previews?.[0]?.url || null;
+        const img = document.querySelector(`img[data-id="${s.id}"]`);
+        if (img && s.artwork) img.src = art(s.artwork);
+        if (!s.preview) img?.closest("tr")?.querySelector("button[data-act=play]")?.setAttribute("disabled", "");
+      }
+    } catch (e) { console.warn(e); }
+  }
 }
 
 function row(s, year, st) {
@@ -288,13 +316,20 @@ function row(s, year, st) {
     ? `<span class="flag ok" title="Not in your library, or your library has this exact version.">Library: fine</span>`
     : `<span class="flag warn" title="${esc(lib.why)}">In your library as another copy</span>`;
   return `<tr data-year="${year}" data-i="${s.i}">
-    <td class="art"><img loading="lazy" src="${esc(art(s.artwork))}" alt=""></td>
+    <td class="art"><img loading="lazy" data-id="${s.id}" ${s.artwork ? `src="${esc(art(s.artwork))}"` : ""} alt=""></td>
     <td class="song"><b>${esc(s.title)}</b> · ${esc(s.artist)}${v.explicit ? ' <span class="flag e">Explicit</span>' : ""}
       ${v.clean ? '<span class="flag ok" title="The clean version will be added.">Clean version</span>' : ""}
       <div class="al">${esc(s.album)} · ${esc(s.releaseDate)}</div>${flagBadges(s)}${libBadge}</td>
-    <td class="chart">No. ${s.peak} · ${s.weeks} wk${s.weeks === 1 ? "" : "s"} in top 10<br>#${s.rank} of ${year}</td>
-    <td class="acts">${s.preview ? `<button data-act="play">▶︎</button>` : ""}
+    <td class="chart">${chartCell(s, year)}</td>
+    <td class="acts"><button data-act="play" ${s.preview === null ? "disabled" : ""}>▶︎</button>
       <button data-act="swap" title="Swap for the next song down">Swap</button></td></tr>`;
+}
+
+function chartCell(s, year) {
+  const also = s.sources.length ? `<span title="${esc(s.sources.join("\n"))}">` : "";
+  if (s.source === "uk") return `UK No. ${s.peak} · ${s.weeks} wk${s.weeks === 1 ? "" : "s"} in top 10<br>#${s.rank} of ${year}` +
+    (s.sources.length ? `<br>${also}Also in ${s.sources.length} Apple playlist${s.sources.length > 1 ? "s" : ""}</span>` : "");
+  return `${also}Apple Music: ${esc(s.sources[0])}${s.sources.length > 1 ? ` +${s.sources.length - 1}` : ""}</span><br>#${s.rank} of ${year}`;
 }
 
 // MARK: Previews
@@ -302,6 +337,7 @@ function row(s, year, st) {
 let playing = null;
 function play(s, button) {
   const p = $("player");
+  if (!s.preview) return;
   if (playing === s.i) { p.pause(); playing = null; button.textContent = "▶︎"; return; }
   document.querySelectorAll("button[data-act=play]").forEach((b) => (b.textContent = "▶︎"));
   p.src = s.preview;
@@ -423,13 +459,14 @@ async function checkOne(song, id) {
 function playlistName(st) {
   if (st.name) return st.name;
   const what = [...st.genres.map((g) => g.split(":")[1]), ...st.styles].slice(0, 3).join(", ");
-  return `UK hits ${st.from}–${st.to}${what ? ": " + what : ""}`;
+  return `${st.source === "apple" ? "Hits" : "UK hits"} ${st.from}–${st.to}${what ? ": " + what : ""}`;
 }
 
 function description(st) {
   const what = [...st.genres.map((g) => g.split(":")[1]), ...st.styles];
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  return `The UK's biggest hits, ${st.perYear} a year, ${st.from}–${st.to}` + (what.length ? `, ${what.join(", ")}` : "") +
+  const from = st.source === "uk" ? "The UK's biggest hits" : st.source === "apple" ? "The biggest genre hits" : "The UK's biggest hits, topped up with the biggest genre hits";
+  return `${from}, ${st.perYear} a year, ${st.from}–${st.to}` + (what.length ? `, ${what.join(", ")}` : "") +
     `. Made with Playlist Generator on ${today}.`;
 }
 
@@ -559,9 +596,10 @@ function download(name, text) {
 }
 
 function exportList() {
-  const rows = [["Year", "Chart rank", "Artist", "Title", "Album", "Apple year", "Peak", "Weeks", "Apple Music ID", "Flags"]];
-  for (const p of allPicks()) rows.push([p.year, p.song.rank, p.song.artist, p.song.title, p.song.album, p.song.appleYear,
-    p.song.peak, p.song.weeks, p.version.id, p.song.flags.join(" ")]);
+  const rows = [["Year", "Rank", "Source", "Artist", "Title", "Album", "Apple year", "UK peak", "Weeks in top 10", "Apple Music ID", "Flags", "Apple playlists"]];
+  for (const p of allPicks()) rows.push([p.year, p.song.rank, p.song.source === "uk" ? "UK top 10" : "Apple Music", p.song.artist,
+    p.song.title, p.song.album, p.song.appleYear, p.song.peak ?? "", p.song.weeks ?? "", p.version.id, p.song.flags.join(" "),
+    p.song.sources.join("; ")]);
   download(`${playlistName(state.built)}.csv`, rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n"));
 }
 
@@ -577,6 +615,7 @@ function wire() {
   for (const id of ["from", "to"]) $(id).addEventListener("change", recount);
   $("flagChecks").addEventListener("change", recount);
   $("explicit").addEventListener("change", recount);
+  $("source").addEventListener("change", recount);
   $("styleSearch").addEventListener("input", drawStyles);
   $("styles").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");

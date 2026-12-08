@@ -1,7 +1,8 @@
 # Playlist Generator
 
-Makes Apple Music playlists of the UK's biggest hits: pick the years, genres or styles, and how
-many songs a year, check the list, and it makes the playlist in your Apple Music library. Made
+Makes Apple Music playlists of the biggest hits: the UK top 10 first, topped up where needed
+with Apple Music's own genre hits (mostly US). Pick the years, genres or styles, and how many
+songs a year, check the list, and it makes the playlist in your Apple Music library. Made
 for the Music Mike and Music Timeline games, for personal use.
 
 **Page:** https://cmarchant.github.io/playlist-generator/
@@ -14,6 +15,8 @@ for the Music Mike and Music Timeline games, for personal use.
    styles (MusicBrainz's, such as new wave or britpop). A main genre goes by each song's own
    genre (the first Apple lists); a subgenre counts wherever Apple lists it. With none ticked, every genre counts.
    Each genre shows how many hits it has in the years chosen, so thin ones are easy to spot.
+   - **Songs from:** UK top 10 hits first, then Apple Music's genre hits (to start with); UK
+     top 10 only; or Apple Music's genre hits only.
    - **Explicit lyrics:** clean only (the clean version where there is one, otherwise left
      out), the clean version where there is one, or explicit allowed.
    - **Most songs by one artist** in a year and in all.
@@ -50,27 +53,42 @@ version chosen.
 
 ## Where the songs come from
 
-- **The charts:** every single that reached the UK top 10, from Wikipedia's *List of UK
+- **The UK charts:** every single that reached the UK top 10, from Wikipedia's *List of UK
   top-ten singles in &lt;year&gt;* pages (CC BY-SA 4.0). A song belongs to the year it first
   reached the top 10. Within a year, songs are ranked by weeks in the top 10 times how high
   they got (11 − peak).
-- **Apple Music:** each single is matched to the catalogue (UK store): the title and an artist
-  must match; not a live, remixed, karaoke, cover or re-recorded version; the release year
-  within a year of the chart year; the artist's own album or single over a compilation
-  (even one dated the chart year exactly); the original album over a deluxe or remastered
-  edition; then the closest year and the earliest. The clean version is kept too where Apple has one.
-- **Styles:** MusicBrainz genres for each song's artists, found from the song's ISRC.
+- **Apple Music's genre hits:** Apple Music's own editorial playlists: the yearly series
+  (*Pop Hits: 1955*–, *Country Hits: 1945*–, *Rock Hits: 1965*–, *Alternative Hits: 1977*–,
+  *Hip-Hop/R&B Hits: 1982–2018*), the decade *Essentials* (*'80s Metal Essentials*) and the
+  style *Essentials* (*Northern Soul*, *Roots Reggae*, *Disco*, *Synth-Pop* and about 50 more).
+  These are mostly American hits. A song's year is the year of the yearly playlist it's in, or
+  Apple's year if it's only in decade or style playlists. In each year they come after every UK
+  hit, ranked by how many of Apple's playlists have them and how high. A UK hit that's also in
+  Apple's playlists keeps its UK place and shows the playlists as well.
+- **Apple Music versions:** each song is matched to the catalogue (UK store): the title and an
+  artist must match; not a live, remixed, karaoke, cover or re-recorded version; the release year
+  within a year of the chart year; the artist's own album or single over a compilation (even one
+  dated the chart year exactly); the original album over a deluxe or remastered edition; then the
+  closest year and the earliest. The clean version is kept too where Apple has one.
+- **Styles:** MusicBrainz genres for each song's artists (found from the song's ISRC), and the
+  style of any Apple Music style playlist the song is in.
 
 ## Updating the data (on the Mac)
 
+In this order:
+
 ```bash
 python3 tools/fetch_charts.py     # Wikipedia's charts → data/charts.json (a minute or two)
-python3 tools/match_apple.py      # → data/hits.json (about an hour; carries on if stopped)
-python3 tools/fetch_styles.py     # adds MusicBrainz styles (a few hours; carries on if stopped)
+python3 tools/match_apple.py      # the UK hits → data/hits.json (about 40 minutes)
+python3 tools/fetch_playlists.py  # Apple Music's genre playlists → data/playlists.json (5 minutes)
+python3 tools/add_playlists.py    # adds their songs to data/hits.json (about an hour)
+python3 tools/fetch_styles.py     # adds MusicBrainz styles (hours, at one request a second)
 ```
 
-`match_apple.py` keeps what it has found in `tools/cache/` (not in git), so after a new year's
-chart only the new songs are looked up.
+Each keeps what it has found in `tools/cache/` (not in git) and carries on if stopped, so after
+a new year only the new songs are looked up. After changing the matching rules,
+`python3 tools/match_apple.py --rerank` chooses again from the candidates kept, without
+searching; then run `add_playlists.py` and `fetch_styles.py` again (both quick from the cache).
 
 ## The developer token
 

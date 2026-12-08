@@ -32,7 +32,7 @@ def mb(path, params):
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENT}), timeout=30) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (400, 404):     # not known, or an ISRC MusicBrainz won't take
                 return None
             if e.code in (429, 500, 502, 503, 504):
                 time.sleep(5 * 2 ** attempt)
@@ -49,41 +49,55 @@ def top(entity, n=5):
     return [x["name"] for x in g if x.get("count", 0) > 0][:n]
 
 
+def merge(cache):
+    """Writes the styles found so far into a fresh copy of data/hits.json."""
+    hits = json.load(open(HITS))
+    for s in hits["songs"]:
+        c = cache["isrc"].get(s.get("isrc") or "", {})
+        styles = list(c.get("genres") or [])
+        for aid in c.get("artists", []):
+            styles += [g for g in cache["artist"].get(aid, []) if g not in styles]
+        if styles:
+            s["styles"] = styles[:5]
+        elif "styles" in s and not s["styles"]:
+            del s["styles"]
+    json.dump(hits, open(HITS, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    return sum(1 for s in hits["songs"] if s.get("styles")), len(hits["songs"])
+
+
 def main():
     hits = json.load(open(HITS))
     cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {"isrc": {}, "artist": {}}
     songs = hits["songs"]
-    todo = [s for s in songs if s.get("isrc") and s["isrc"] not in cache["isrc"]]
+    # The UK hits first, then Apple's genre hits.
+    songs.sort(key=lambda s: s.get("source", "uk") != "uk")
+    todo, seen = [], set()
+    for s in songs:
+        i = s.get("isrc")
+        if i and i not in cache["isrc"] and i not in seen:
+            seen.add(i)
+            todo.append(i)
     print(f"{len(songs)} songs; {len(todo)} ISRCs to look up.", flush=True)
-    for n, s in enumerate(todo, 1):
-        data = mb(f"isrc/{s['isrc']}", {"inc": "artists"}) or {}
-        recs = data.get("recordings") or []
-        genres, artists = [], []
-        for rec in recs:
+    for n, isrc in enumerate(todo, 1):
+        data = mb(f"isrc/{isrc}", {"inc": "artists"}) or {}
+        artists = []
+        for rec in data.get("recordings") or []:
             for credit in rec.get("artist-credit") or []:
                 aid = credit.get("artist", {}).get("id")
                 if aid and aid not in artists:
                     artists.append(aid)
-        cache["isrc"][s["isrc"]] = {"genres": genres, "artists": artists[:2]}
+        cache["isrc"][isrc] = {"genres": [], "artists": artists[:2]}
         for aid in artists[:2]:
             if aid not in cache["artist"]:
                 a = mb(f"artist/{aid}", {"inc": "genres"}) or {}
                 cache["artist"][aid] = top(a)
-        if n % 50 == 0:
+        if n % 500 == 0:
             json.dump(cache, open(CACHE, "w"))
-            print(f"{n}/{len(todo)}", flush=True)
+            got, total = merge(cache)
+            print(f"{n}/{len(todo)}; styles for {got} of {total} songs", flush=True)
     json.dump(cache, open(CACHE, "w"))
-    hits = json.load(open(HITS))
-    songs = hits["songs"]
-    for s in songs:
-        c = cache["isrc"].get(s.get("isrc") or "", {})
-        styles = list(c.get("genres") or [])
-        if not styles:
-            for aid in c.get("artists", []):
-                styles += [g for g in cache["artist"].get(aid, []) if g not in styles]
-        s["styles"] = styles[:5]
-    json.dump(hits, open(HITS, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print(f"Styles for {sum(1 for s in songs if s['styles'])} of {len(songs)} songs.")
+    got, total = merge(cache)
+    print(f"Styles for {got} of {total} songs.")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ HITS = os.path.join(HERE, "..", "data", "hits.json")
 CACHE = os.path.join(HERE, "cache", "musicbrainz.json")
 AGENT = "PlaylistGenerator/0.1 ( personal playlist tool )"
 _last = [0.0]
+_busy = [0]  # requests MusicBrainz turned away
 
 
 def mb(path, params):
@@ -35,11 +36,15 @@ def mb(path, params):
             if e.code in (400, 404):     # not known, or an ISRC MusicBrainz won't take
                 return None
             if e.code in (429, 500, 502, 503, 504):
-                time.sleep(5 * 2 ** attempt)
+                # MusicBrainz turns requests away when busy: try again soon, then more slowly.
+                _busy[0] += 1
+                after = e.headers.get("Retry-After", "")
+                time.sleep(int(after) if after.isdigit() else min(2 * (attempt + 1), 10))
                 continue
             raise
         except (urllib.error.URLError, TimeoutError):
-            time.sleep(5 * 2 ** attempt)
+            _busy[0] += 1
+            time.sleep(min(2 * (attempt + 1), 10))
     return None
 
 
@@ -91,10 +96,12 @@ def main():
             if aid not in cache["artist"]:
                 a = mb(f"artist/{aid}", {"inc": "genres"}) or {}
                 cache["artist"][aid] = top(a)
-        if n % 500 == 0:
+        if n % 100 == 0:
             json.dump(cache, open(CACHE, "w"))
+        if n % 500 == 0:
             got, total = merge(cache)
-            print(f"{n}/{len(todo)}; styles for {got} of {total} songs", flush=True)
+            print(f"{n}/{len(todo)}; styles for {got} of {total} songs; "
+                  f"{_busy[0]} turned away {time.strftime('%H:%M')}", flush=True)
     json.dump(cache, open(CACHE, "w"))
     got, total = merge(cache)
     print(f"Styles for {got} of {total} songs.")

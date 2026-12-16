@@ -1,3 +1,7 @@
+---
+# Not part of the GitHub Pages site
+published: false
+---
 # Status: Playlist Generator
 
 Where Playlist Generator stands, for whichever Claude account picks it up next, and for Chris's

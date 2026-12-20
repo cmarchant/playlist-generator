@@ -39,6 +39,9 @@ so STATUS.md is how one session tells the next where things stand.
 6. Things that apply to every app go in the Handbook repository (cmarchant/Handbook), not
    here. How this process works, and how to add a project to it: Handbook,
    status-kit/README.md.
+7. Every release must meet the Gold Release Standard (Handbook, gold-standard.md): read it
+   before a release, and when asked whether this app complies. Some apps hold exemptions
+   approved by Chris, listed there: always mention any this app holds in the answer.
 """
 
 

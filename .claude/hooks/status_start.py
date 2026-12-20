@@ -196,7 +196,10 @@ def account_line(root):
     hint = f" (its account id starts `{uid}`)" if uid else ""
     return ("This session's Claude account isn't labelled" + hint + ". Before you write the Account "
             "column, ask Chris which account this is, or write `?`. Labelling an account: "
-            "Handbook, ACCOUNTS.md, \"Joining a new account\".")
+            "Handbook, ACCOUNTS.md, \"Joining a new account\". In a cloud session, once Chris has "
+            "given the label, offer to save the Handbook's status-kit/cloud-setup.sh, with that "
+            "label on its first line, as this environment's setup script, so every later session "
+            "of this account knows it.")
 
 
 def file_hash(path):

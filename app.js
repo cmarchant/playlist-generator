@@ -471,6 +471,8 @@ function description(st) {
 }
 
 function updateMake() {
+  // The list or the playlist has changed, so any changes shown are out of date.
+  state.pendingUpdate = null;
   const mode = document.querySelector("input[name=mode]:checked").value;
   $("playlists").hidden = mode !== "update";
   $("go").textContent = mode === "update" ? "Show the changes" : "Create the playlist";
@@ -629,7 +631,7 @@ function wire() {
     state.selectedStyles.clear();
     drawStyles();
   };
-  $("build").onclick = () => { state.skipped.clear(); state.pendingUpdate = null; build(); $("preview").scrollIntoView({ behavior: "smooth" }); };
+  $("build").onclick = () => { state.skipped.clear(); build(); $("preview").scrollIntoView({ behavior: "smooth" }); };
   $("years").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -641,8 +643,8 @@ function wire() {
   $("signin").onclick = () => signIn().catch((e) => alert(e.message || e));
   $("libraryCheck").onclick = libraryCheck;
   $("exportList").onclick = exportList;
-  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", () => { state.pendingUpdate = null; updateMake(); }));
-  $("playlists").addEventListener("change", () => { state.pendingUpdate = null; updateMake(); });
+  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", updateMake));
+  $("playlists").addEventListener("change", updateMake);
   $("go").onclick = go;
   $("savePreset").onclick = () => {
     const name = prompt("Save these choices as:", $("presetList").value || "");

@@ -36,6 +36,7 @@ Suggested order, 21 Dec 2026: Chris to confirm.
 
 ## Recently done
 
+- 21 Dec 2026: full status review recorded in `docs/status-2026-12-21.md`.
 - 21 Dec 2026: updating a playlist: swapping a song after **Show the changes** no longer adds the old list. Checked in the browser with a stand-in for Apple Music, not a real account.
 - 8 Dec 2026: first version: UK top 10 chart data, Apple Music genre hits as a second source, MusicBrainz styles, the web page.
 

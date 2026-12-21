@@ -16,7 +16,7 @@ Account is the label of the Claude account doing it (Handbook, ACCOUNTS.md).
 
 | Branch | What | Account | Pull request | Started |
 |---|---|---|---|---|
-| `claude/playlist-generator-status-b841a1` | Swap bug fix when updating a playlist; this file filled in | ? | none | 21 Dec 2026 |
+| `claude/playlist-generator-status-b841a1` | Swap bug fix when updating a playlist; this file filled in | ? | [#5](https://github.com/cmarchant/playlist-generator/pull/5) | 21 Dec 2026 |
 
 ## Next
 
